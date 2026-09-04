@@ -101,6 +101,12 @@ scaled into a column loses roughly two thirds of its label size.
 
 ## F-1 · Re-render the data-exposure stability figure for publication
 
+**DELIVERED 2026-08-27 and installed as `fig:stability`.** Met on every point. Two things
+the manuscript changed on receipt, neither a fault of the render: the draft caption's
+`\label{fig:dataexposure}` was already taken, so the float is `fig:stability`, and
+"over the 2844 regions" was reworded because 2844 means the total in the paper's frame and
+the with-a-data-component count in the run's. **F-2 is still open.**
+
 ### The question
 
 §8's Limitations discloses that the data-exposure component is the least determined of the
@@ -169,12 +175,41 @@ range currently sits in `fig:dataexposure`'s caption and would move to this figu
 
 ---
 
-## F-2 · The spatial region-mapping figure
+## F-2 · The spatial region-mapping figure — **CANCELLED 2026-08-27**
+
+**Do not build this.** The author cancelled it on 2026-08-27. **Nothing below is a live
+request**, and it is kept only so the decision is legible: what was asked for, why, and
+what the paper does instead. AF's objection is answered by the upper-bound argument already
+in §5 and §8 rather than by evidence, and the inter-level distance that would have settled
+it is confirmed unobtainable.
+
+**Both requests in this file are now closed.** F-1 was delivered and installed. If a new
+figure is ever wanted, write a new file rather than reviving this one.
 
 ### The question
 
-AF asked twice, on his page 6 and page 8, for the spatial relationship to be shown rather
-than described. The paper asserts that the region grid is defined once in the H\&E frame and
+**AF is not asking for an illustration. He is challenging a claim.** His page-8 annotation,
+verbatim:
+
+> "you claim this throughout the paper, but depending on what the actual distance btw the
+> sections is, this is not necessarily true. maybe it would help showing two example WSIs
+> with large veins, so one can see that those are stable, and zoomed in on a matching
+> regions, to get a sense of how much it ch[anges]"
+
+So the premise that region-level correspondence holds is, in his reading, **not
+established**, and whether it holds depends on the inter-level distance. **That distance has
+since been confirmed unobtainable** and is disclosed as such, so the number that would settle
+the objection does not exist. **This figure is the alternative AF proposed himself**, and
+with W-10 closed it is the only remaining answer to him.
+
+His page-6 annotation asks for the same thing from the other side, in two halves:
+
+> "so the region grid is computed on the H&E image and then after registration projected
+> onto the real SR image? ... In general this whole workflow would benefit from having an
+> illustration that shows the ordering of steps and visualizes the regions"
+
+**The ordering half is cancelled** with the workflow diagram. The "visualizes the regions"
+half is this figure. The paper asserts that the region grid is defined once in the H\&E frame and
 that both stains are read in it, and that correspondence holds at region scale but not below
 it. **Nothing in either document shows this on tissue.** It is the one figure that would let
 a reader judge the premise instead of taking it.
@@ -187,12 +222,24 @@ region-level correspondence looks like is the nearest available evidence.
 
 One case, both stains, with the analysis grid drawn over both.
 
+**Follow AF's own design, which is better targeted than a plain grid overlay.** He asks for
+large veins as landmarks, because a vessel is a thing a reader can verify by eye as the same
+object in both sections.
+
 1. **H\&E whole-slide thumbnail** with the `2048 × 2048` px region grid overlaid, regions
-   below the 25% tissue-coverage rule shown as dropped.
-2. **The registered Sirius Red** for the same case, same grid, same coordinates.
-3. **One region magnified from both stains, side by side.** This is the panel that does the
-   work. It should be visibly the same tissue area and visibly *not* the same structures,
-   which is precisely the claim §5 makes.
+   below the 25% tissue-coverage rule shown as dropped. **Choose a case with large vessels
+   visible at thumbnail scale.**
+2. **The registered Sirius Red** for the same case, same grid, same coordinates. The vessels
+   should be recognisably the same vessels in the same grid cells. **That is the tissue-level
+   claim, shown rather than asserted.**
+3. **One matching region magnified from both stains, side by side.** The vessels stay
+   recognisable, the fibre-level detail does not correspond. **That is the sub-region
+   claim**, and the pair together is what answers AF, correspondence at the scale the
+   analysis uses and none below it.
+
+**If the magnified pair shows correspondence to be worse than the text implies, say so
+rather than choosing a different region.** That is a finding about the premise, not a bad
+figure, and the manuscript needs to know.
 
 **Choose an ordinary case, not the best-registered one.** If a reader later downloads the
 release and finds the figure unrepresentative, that is worse than a plain figure. Say in the
