@@ -18,6 +18,8 @@ inference interface, for virtual histological staining of whole-slide images
 - **Generator capacity as a dial.** Each family exposes flags that scale its
   generator from ~10 M to ~100 M parameters, so capacity and data volume can be
   varied independently.
+- **An open dataset.** The paired H&E → Sirius Red mouse liver whole-slide
+  images the paper is built on are [released publicly](https://hoehmecloud.izbi.uni-leipzig.de/index.php/s/K5KBjTz3djp4mrd).
 - **A WSI pipeline, not just a tile model.** Tiling with tissue filtering,
   step-based training that stays comparable across dataset sizes, tiled
   inference, and stitching back to whole slides.
@@ -107,6 +109,20 @@ encoder/bottleneck/decoder stack, a 70×70 PatchGAN discriminator, `ImagePool`,
 ---
 
 ## Data
+
+### Download
+
+The paired H&E → Sirius Red mouse liver whole-slide dataset released with the
+paper is available here:
+
+**[Download the dataset](https://hoehmecloud.izbi.uni-leipzig.de/index.php/s/K5KBjTz3djp4mrd)**
+
+It is, to our knowledge, the first open resource for this translation task. The
+H&E and Sirius Red slides are serial sections of the same blocks, which is what
+makes the paired collagen-area comparison possible even though model training
+itself is unpaired.
+
+### Tiling
 
 Tile your WSIs into numbered per-slide folders. Domain A is the source stain
 (H&E), domain B the target (Sirius Red); training is unpaired, so the two are
