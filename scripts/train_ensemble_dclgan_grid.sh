@@ -34,8 +34,9 @@
 # reflects WHICH slides were seen, not how many — the opposite of the nested
 # 25/50/100% fractions in the scaling study.
 #
-# Same subsets, same seeds, same step budget as the CycleGAN grid: a difference
-# between the two families' variance components must not come from the design.
+# Same subsets and seeds as the CycleGAN grid, so a difference between the two
+# families' variance components does not come from the design. The step budget
+# is NOT the same: 500k here against CycleGAN's 750k.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/train_ensemble_dclgan_grid.sh
@@ -99,7 +100,7 @@ DATA_B="${DATA_DIR}/QP_SR/tiles/trainB/"
 NGF=64
 NBLOCKS=8
 
-STEPS=750000
+STEPS=500000
 
 OUTPUT_DIR=/work2/bz66izin-VSproject/ensemble_grid/dclgan/${RANGE_TAG}/model_small/models/model_${MEMBER}
 
