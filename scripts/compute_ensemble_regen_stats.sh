@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_ens_regen_stats
-#SBATCH --output=logs_ensemble_ugac/regen_stats_%A_%a.out
-#SBATCH --error=logs_ensemble_ugac/regen_stats_%A_%a.err
+#SBATCH --output=logs_ensemble_grid/regen_stats_%A_%a.out
+#SBATCH --error=logs_ensemble_grid/regen_stats_%A_%a.err
 
 #SBATCH --time=4:00:00
 #SBATCH --cpus-per-task=8
@@ -10,15 +10,15 @@
 #SBATCH --ntasks=1
 #SBATCH --array=0-99   # 100 jobs = 5 data blocks x 20 test WSIs
 
-# Ensemble-mean A' tiles, from the B->A pass of the UGAC CycleGAN ensemble.
+# Ensemble-mean A' tiles, from the B->A pass of the CycleGAN grid ensemble.
 #
-# Consumes what infer_ensemble_cyclegan_ugac_B2A.sh writes:
+# Consumes the per-member output of B->A inference (inference.py --direction B2A; no committed grid script):
 #
-#   {UGAC_ROOT}/{block}/model_small/inference_B2A/model_{01..10}/
+#   {GRID_ROOT}/{block}/model_small/inference_B2A/model_{01..10}/
 #
 # and reduces the ten members to:
 #
-#   {UGAC_ROOT}/{block}/model_small/regen_stats/cyclegan/
+#   {GRID_ROOT}/{block}/model_small/regen_stats/cyclegan/
 #       mean_rgb/   the ensemble-mean A' — THE POINT OF THIS STEP
 #       raw_npy/    per-pixel spread of A' across members
 #       heatmaps/   magma PNGs of the same, qualitative only
@@ -38,10 +38,6 @@
 #   tasks 40– 59  ->  folders 015–021   WSI 1–20
 #   tasks 60– 79  ->  folders 022–028   WSI 1–20
 #   tasks 80– 99  ->  folders 029–035   WSI 1–20
-#
-# > RETIRED CHAIN. The UGAC ensemble did not produce usable virtual stain and
-# > nothing downstream consumes the heads; this is kept for provenance beside
-# > the rest of scripts/*_ugac.sh. Do NOT mix its outputs with ensemble_grid/.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/compute_ensemble_regen_stats.sh
@@ -68,7 +64,7 @@ echo "Host: $(hostname)"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
@@ -96,11 +92,11 @@ DATA_RANGE="${WSI_NUM},${WSI_NUM}"
 # -----------------------------
 # Paths — overridable via --export, defaults match the B2A inference script
 # -----------------------------
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 MODEL="${MODEL:-cyclegan}"
 
-ENSEMBLE_ROOT="${UGAC_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
+ENSEMBLE_ROOT="${GRID_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
 IN_DIR="${ENSEMBLE_ROOT}/inference_B2A"
 OUT_DIR="${ENSEMBLE_ROOT}/regen_stats"
 
@@ -114,14 +110,15 @@ echo "Range  : ${DATA_RANGE}"
 # -----------------------------
 if [ ! -d "${IN_DIR}" ]; then
     echo "[ERROR] B2A inference output missing: ${IN_DIR}"
-    echo "        Run infer_ensemble_cyclegan_ugac_B2A.sh --array=$(( RANGE_ID * N_MEMBERS ))-$(( RANGE_ID * N_MEMBERS + N_MEMBERS - 1 )) first."
+    echo "        Run B->A inference for each member of ${RANGE_TAG} into ${IN_DIR}/model_NN/ first"
+    echo "        (inference.py --direction B2A; there is no committed grid script)."
     exit 1
 fi
 
 FOUND=$(ls -d "${IN_DIR}"/model_* 2>/dev/null | wc -l)
 if [ "${FOUND}" -eq 0 ]; then
     echo "[ERROR] No model_* directories under ${IN_DIR}"
-    echo "        Run infer_ensemble_cyclegan_ugac_B2A.sh first."
+    echo "        Run B->A inference (inference.py --direction B2A) per member first."
     exit 1
 fi
 
@@ -141,13 +138,13 @@ fi
 # The member dirs must actually contain this WSI. discover_common_filenames
 # INTERSECTS filenames across members, so a folder the inference never produced
 # yields an empty intersection rather than an error, and the job would write a
-# summary describing nothing. infer_ensemble_cyclegan_ugac_B2A.sh pins
-# DATA_RANGE="1,5", so this is the expected failure for WSIs 6-20.
+# summary describing nothing. This is the expected failure when the B->A pass
+# ran with a narrower --data_range than N_WSIS.
 if [ ! -d "${IN_DIR}/model_01/${WSI_FOLDER}/images" ]; then
     echo "[ERROR] ${IN_DIR}/model_01/${WSI_FOLDER}/images does not exist."
     echo "        The B2A inference for this block did not cover WSI ${WSI_FOLDER}."
-    echo "        Widen DATA_RANGE in infer_ensemble_cyclegan_ugac_B2A.sh to the"
-    echo "        full test set and re-run that array for this block."
+    echo "        Re-run the B->A inference for this block with --data_range"
+    echo "        covering the full test set."
     echo "        Present in model_01:"
     ls -d "${IN_DIR}/model_01"/[0-9][0-9][0-9] 2>/dev/null | sed 's/^/          /' | head
     exit 1

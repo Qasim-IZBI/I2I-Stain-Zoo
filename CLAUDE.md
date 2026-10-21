@@ -126,9 +126,8 @@ sbatch --array=10-19 scripts/train_ensemble_cyclegan_grid.sh    # one subset onl
 seed, so their spread is *procedural*. Subset means differ because different
 slides were seen, so their spread is *data exposure*. The law of total variance
 separates the two exactly as they are indexed — but only if both factors vary,
-which `train_ensemble_cyclegan.sh` (one subset, ten seeds) cannot do. That flat
-script is retained for the BMVC-era vanilla ensemble and is a different
-experiment.
+which a flat ensemble (one subset, ten seeds) cannot do. The BMVC-era flat
+ensemble scripts were removed on 2026-10-21; that was a different experiment.
 
 Subsets are **disjoint rather than nested**, so a difference between them reflects
 *which* slides were seen, not how many — the opposite of the nested 25/50/100%
@@ -158,8 +157,8 @@ confused with the flat 10-member runs stored there.
 > **Retired as the generator.** The UGAC ensemble did not produce usable virtual
 > stain, and the descriptor-space decomposition contains no aleatoric term, so
 > nothing downstream consumes the heads. `--cyclegan_ugac`, `--save_aleatoric` and
-> `tests/test_ugac.py` all still work; the `scripts/*_ugac.sh` chain is kept for
-> provenance. **Do not mix its outputs with `ensemble_grid/`.**
+> `tests/test_ugac.py` all still work; the `scripts/*_ugac.sh` chain was removed
+> on 2026-10-21 (recover from git history). **Do not mix its outputs with `ensemble_grid/`.**
 
 `--cyclegan_ugac` enables the UGAC heads of Upadhyay et al., *Robustness via
 Uncertainty-aware Cycle Consistency* (NeurIPS 2021). The decoders become
@@ -1539,8 +1538,8 @@ The committed scripts target the 5-WSI BMVC test set. For the 20-case held-out
 cohorts, repoint `TEST_A`, then `N_WSIS` (recon, segment) and `WSI_COUNT`
 (apply_he_mask, fill_tissue_holes), and scale `--array` to match.
 
-The retired UGAC chain (`scripts/*_ugac.sh`, same array layout, writing to
-`ensemble_ugac/`) is kept for provenance. Do not mix its outputs with these.
+The retired UGAC chain (`scripts/*_ugac.sh`, writing to `ensemble_ugac/`) was
+removed on 2026-10-21. Do not mix its outputs with these.
 
 **Post-inference runbook:** `PIPELINE_AFTER_INFERENCE.md` sequences the whole
 thing — which steps are gated, which are not, and what is still unbuilt.
@@ -1863,32 +1862,28 @@ sbatch scripts/eval_regen_B2A_all.sh   # CPU-only MAE pass over tile pairs
 
 **Ensemble / uncertainty:**
 
+Training and A→B inference are the `*_grid.sh` chain above. There is **no
+committed B→A script for the grid**: run `inference.py --direction B2A` per
+member by hand before the regen-error steps.
+
 ```bash
-sbatch scripts/train_ensemble_cyclegan.sh        # one per family; array size sets K
-sbatch scripts/infer_ensemble_cyclegan.sh        # A→B per member
-sbatch scripts/infer_ensemble_cyclegan_B2A.sh    # B→A per member
 sbatch scripts/compute_ensemble_uncertainty.sh   # per-pixel variance
 sbatch scripts/compute_ensemble_regen_error.sh   # per-member error maps
 sbatch scripts/run_calibration_all.sh            # calibration per model per WSI
 sbatch scripts/aggregate_calibration.sh          # pool tiles per model
-sbatch scripts/recon_ensemble_A2B.sh
 ```
 
-Ensemble CPA mirrors the same segmentation: `scripts/recon_ensemble_A2B.sh` →
-`scripts/segment_psr_nn_light_ensemble.sh` (Dataset314_SR_light) →
-`scripts/apply_he_mask_ensemble.sh` → `scripts/fill_tissue_holes_ensemble.sh` →
-`scripts/compare_psr_ensemble.sh`.
+These pixel-level scripts read and write under
+`GRID_ROOT=/work2/bz66izin-VSproject/ensemble_grid/cyclegan` (overridable via
+`--export`) and log to `logs_ensemble_grid/`. Their array layout is 5 blocks ×
+`N_WSIS=20` test WSIs, so the grid's A→B and B→A inference must cover all 20.
 
-All six families use **K = 10** ensemble members (`--array=0-9` in the
-`train_ensemble_*` and `infer_ensemble_*` scripts; the CycleDiffusion inference
-scripts use `--array=0-49`, a 2D decomposition of 10 members × 5 test WSIs).
-
-These are the **flat** BMVC-era ensembles: one training set, ten seeds, so they
-carry procedural variance only. The uncertainty-decomposition study uses the
-crossed `scripts/*_grid.sh` chain instead (5 subsets × 10 seeds, `--array=0-49`),
-which is the only design that can separate data exposure from procedural spread.
-Do not read `train_ensemble_cyclegan.sh` and `train_ensemble_cyclegan_grid.sh` as
-variants of one experiment.
+The flat BMVC-era per-family ensembles (`train_ensemble_<family>.sh`,
+`infer_ensemble_<family>[_B2A].sh`) and their CPA chain (`recon_ensemble_A2B.sh`
+→ `segment_psr_nn_light_ensemble.sh` → `apply_he_mask_ensemble.sh` →
+`fill_tissue_holes_ensemble.sh` → `compare_psr_ensemble.sh`) were removed on
+2026-10-21, along with `train_cyclediffusion_9.sh`. Recover them from git
+history if those runs need reproducing.
 
 ## Architecture
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_px_components
-#SBATCH --output=logs_ensemble_ugac/px_components_%A_%a.out
-#SBATCH --error=logs_ensemble_ugac/px_components_%A_%a.err
+#SBATCH --output=logs_ensemble_grid/px_components_%A_%a.out
+#SBATCH --error=logs_ensemble_grid/px_components_%A_%a.err
 
 #SBATCH --time=4:00:00
 #SBATCH --cpus-per-task=8
@@ -39,9 +39,6 @@
 # have made the answer depend on which block, for no reason — sigma is not
 # block-specific here. Set REGEN_BLOCKS to a subset to check the dependence.
 #
-# > RETIRED CHAIN. Kept for provenance beside the rest of scripts/*_ugac.sh.
-# > Do NOT mix its outputs with ensemble_grid/.
-#
 #   sbatch I2I-Stain-Zoo/scripts/calibrate_pixel_components.sh
 #   sbatch --array=0 I2I-Stain-Zoo/scripts/calibrate_pixel_components.sh   # one WSI
 
@@ -60,7 +57,7 @@ set -u
 echo "Host: $(hostname)"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK}
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
@@ -70,14 +67,14 @@ RANGE_ENDS=(  7  14 21 28 35)
 WSI_NUM=$(( SLURM_ARRAY_TASK_ID + 1 ))
 WSI_FOLDER=$(printf "%03d" "${WSI_NUM}")
 
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 MODEL="${MODEL:-cyclegan}"
 TEST_A="${TEST_A:-/work2/bz66izin-VSproject/VS_Data/eval_imgs/no_overlap/testA/tiles/testA}"
 # Blocks whose regen error is averaged into the target. Empty = all five, which
 # is the pairing that matches an all-50 sigma.
 REGEN_BLOCKS="${REGEN_BLOCKS:-}"
-OUTROOT="${OUTROOT:-${UGAC_ROOT}/pixel_components}"
+OUTROOT="${OUTROOT:-${GRID_ROOT}/pixel_components}"
 MIN_TISSUE_PIXELS="${MIN_TISSUE_PIXELS:-256}"
 
 OUTDIR="${OUTROOT}/wsi${WSI_FOLDER}"
@@ -93,7 +90,7 @@ fi
 
 ERROR_DIRS=()
 for B in ${REGEN_BLOCKS}; do
-    E="${UGAC_ROOT}/${B}/${MODEL_SIZE}/regen_error/wsi${WSI_FOLDER}/error_npy"
+    E="${GRID_ROOT}/${B}/${MODEL_SIZE}/regen_error/wsi${WSI_FOLDER}/error_npy"
     if [ ! -d "${E}" ] || [ -z "$(ls -A "${E}" 2>/dev/null)" ]; then
         echo "[ERROR] Regen-error dir missing or empty: ${E}"
         echo "        Run compute_ensemble_regen_error.sh for block ${B}, or set"
@@ -119,7 +116,7 @@ if [ "${SOURCE}" = "uncertainty" ]; then
     OK=1
     for i in "${!RANGE_STARTS[@]}"; do
         TAG=$(printf "data_%03d_%03d" "${RANGE_STARTS[$i]}" "${RANGE_ENDS[$i]}")
-        U="${UGAC_ROOT}/${TAG}/${MODEL_SIZE}/uncertainty/${MODEL}"
+        U="${GRID_ROOT}/${TAG}/${MODEL_SIZE}/uncertainty/${MODEL}"
         if [ ! -d "${U}/raw_npy/${WSI_FOLDER}" ] || [ ! -d "${U}/mean_rgb/${WSI_FOLDER}" ]; then
             echo "[note] ${U} has no raw_npy+mean_rgb for WSI ${WSI_FOLDER}"
             OK=0
@@ -138,13 +135,13 @@ fi
 if [ "${SOURCE}" = "inference" ]; then
     for i in "${!RANGE_STARTS[@]}"; do
         TAG=$(printf "data_%03d_%03d" "${RANGE_STARTS[$i]}" "${RANGE_ENDS[$i]}")
-        D="${UGAC_ROOT}/${TAG}/${MODEL_SIZE}/inference"
+        D="${GRID_ROOT}/${TAG}/${MODEL_SIZE}/inference"
         if [ ! -d "${D}/model_01/${WSI_FOLDER}/images" ]; then
             echo "[ERROR] ${D}/model_01/${WSI_FOLDER}/images missing."
             echo "        Every subset must cover this WSI — the decomposition is"
             echo "        over all five, and a missing one is not a smaller sample"
             echo "        but a different quantity. Widen DATA_RANGE in"
-            echo "        infer_ensemble_cyclegan_ugac.sh and re-run its array."
+            echo "        infer_ensemble_cyclegan_grid.sh and re-run its array."
             exit 1
         fi
         N=$(ls -d "${D}"/model_* 2>/dev/null | wc -l)

@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_unc_boxplot
-#SBATCH --output=logs_ensemble_ugac/unc_boxplot_%j.out
-#SBATCH --error=logs_ensemble_ugac/unc_boxplot_%j.err
+#SBATCH --output=logs_ensemble_grid/unc_boxplot_%j.out
+#SBATCH --error=logs_ensemble_grid/unc_boxplot_%j.err
 
 #SBATCH --time=0:30:00
 #SBATCH --cpus-per-task=2
@@ -9,12 +9,12 @@
 #SBATCH --partition=paula
 #SBATCH --ntasks=1
 
-# Per-tile uncertainty distributions for the UGAC CycleGAN ensemble, one box
+# Per-tile uncertainty distributions for the CycleGAN grid ensemble, one box
 # per training subset.
 #
 # Consumes what aggregate_uncertainty.sh writes:
 #
-#   {UGAC_ROOT}/{block}/model_small/uncertainty/cyclegan/per_wsi_csv/*.csv
+#   {GRID_ROOT}/{block}/model_small/uncertainty/cyclegan/per_wsi_csv/*.csv
 #
 # and writes to OUTDIR: uncertainty_boxplot.png, uncertainty_violin.png,
 # uncertainty_quantiles.csv, and a per_wsi/ figure pair per slide.
@@ -28,10 +28,6 @@
 # across five training subsets instead. --group names each explicitly, so the
 # script needs to know no layout at all. What the figure then shows is how much
 # the spread between members depends on WHICH seven slides they were trained on.
-#
-# > RETIRED CHAIN. The UGAC ensemble did not produce usable virtual stain and
-# > nothing downstream consumes the heads; this is kept for provenance beside
-# > the rest of scripts/*_ugac.sh. Do NOT mix its outputs with ensemble_grid/.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/plot_uncertainty_boxplot.sh
@@ -54,7 +50,7 @@ set -u
 
 echo "Host: $(hostname)"
 
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
@@ -67,12 +63,12 @@ RANGE_ENDS=(  7  14 21 28 35)
 # -----------------------------
 # Paths — overridable via --export
 # -----------------------------
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 MODEL="${MODEL:-cyclegan}"
-OUTDIR="${OUTDIR:-/work2/bz66izin-VSproject/ensemble_ugac/uncertainty_boxplot}"
+OUTDIR="${OUTDIR:-/work2/bz66izin-VSproject/ensemble_grid/uncertainty_boxplot}"
 
-echo "UGAC root : ${UGAC_ROOT}"
+echo "Grid root : ${GRID_ROOT}"
 echo "Output    : ${OUTDIR}"
 
 # -----------------------------
@@ -82,7 +78,7 @@ GROUP_ARGS=()
 MISSING=()
 for i in "${!RANGE_STARTS[@]}"; do
     TAG=$(printf "data_%03d_%03d" "${RANGE_STARTS[$i]}" "${RANGE_ENDS[$i]}")
-    CSV_DIR="${UGAC_ROOT}/${TAG}/${MODEL_SIZE}/uncertainty/${MODEL}/per_wsi_csv"
+    CSV_DIR="${GRID_ROOT}/${TAG}/${MODEL_SIZE}/uncertainty/${MODEL}/per_wsi_csv"
     if [ -d "${CSV_DIR}" ] && \
        [ -n "$(find "${CSV_DIR}" -maxdepth 1 -name '*.csv' 2>/dev/null | head -1)" ]; then
         N=$(find "${CSV_DIR}" -maxdepth 1 -name '*.csv' | wc -l)
@@ -95,7 +91,7 @@ for i in "${!RANGE_STARTS[@]}"; do
 done
 
 if [ "${#GROUP_ARGS[@]}" -eq 0 ]; then
-    echo "[ERROR] No per_wsi_csv directories found under ${UGAC_ROOT}"
+    echo "[ERROR] No per_wsi_csv directories found under ${GRID_ROOT}"
     echo "        Run aggregate_uncertainty.sh first."
     exit 1
 fi

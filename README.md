@@ -348,16 +348,12 @@ for SEED in $(seq 1 10); do
 done
 ```
 
-On SLURM, one array job per family — the array size sets K:
+On SLURM, the committed ensemble is the crossed CycleGAN grid — 5 disjoint
+training subsets × 10 seeds = 50 members (see `CLAUDE.md`):
 
 ```bash
-sbatch scripts/train_ensemble_cyclegan.sh
+sbatch scripts/train_ensemble_cyclegan_grid.sh   # --array=0-49
 ```
-
-> **Note:** the committed array sizes are inconsistent — `dclgan` and
-> `cyclediffusion` use `--array=0-9` (K = 10, as reported in the paper) while
-> `cyclegan`, `unit`, `munit` and `uvcgan` use `--array=0-4` (K = 5). Set the
-> array range deliberately before submitting.
 
 The `model_01/ … model_NN/` naming matters: `uncertainty.py` discovers members
 by globbing `model_*` under the ensemble root.
@@ -366,7 +362,7 @@ by globbing `model_*` under the ensemble root.
 
 ```bash
 # A→B for every member (mirror the model_NN layout in the output)
-sbatch scripts/infer_ensemble_cyclegan.sh
+sbatch scripts/infer_ensemble_cyclegan_grid.sh
 
 # Per-pixel uncertainty across members
 python uncertainty.py \
@@ -483,7 +479,7 @@ SLURM scripts resolve Python via `PROJECT_ROOT=I2I-Stain-Zoo`, a path relative
 to the **submit directory** — submit from the parent of the repository:
 
 ```bash
-sbatch I2I-Stain-Zoo/scripts/train_ensemble_cyclegan.sh
+sbatch I2I-Stain-Zoo/scripts/train_ensemble_cyclegan_grid.sh
 ```
 
 For the complete flag reference of every entry point, see `CLAUDE.md`.

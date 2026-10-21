@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_agg_uncertainty
-#SBATCH --output=logs_ensemble_ugac/agg_uncertainty_%A_%a.out
-#SBATCH --error=logs_ensemble_ugac/agg_uncertainty_%A_%a.err
+#SBATCH --output=logs_ensemble_grid/agg_uncertainty_%A_%a.out
+#SBATCH --error=logs_ensemble_grid/agg_uncertainty_%A_%a.err
 
 #SBATCH --time=2:00:00
 #SBATCH --cpus-per-task=4
@@ -10,15 +10,15 @@
 #SBATCH --ntasks=1
 #SBATCH --array=0-4   # 5 jobs = 1 per data block
 
-# Per-tile sigma-bar, rolled up per WSI, for the UGAC CycleGAN ensemble.
+# Per-tile sigma-bar, rolled up per WSI, for the CycleGAN grid ensemble.
 #
 # Consumes what compute_ensemble_uncertainty.sh writes:
 #
-#   {UGAC_ROOT}/{block}/model_small/uncertainty/cyclegan/raw_npy/{NNN}/images/*.npy
+#   {GRID_ROOT}/{block}/model_small/uncertainty/cyclegan/raw_npy/{NNN}/images/*.npy
 #
 # and reduces each per-pixel map to one number per tile:
 #
-#   {UGAC_ROOT}/{block}/model_small/uncertainty/cyclegan/per_wsi_csv/*.csv
+#   {GRID_ROOT}/{block}/model_small/uncertainty/cyclegan/per_wsi_csv/*.csv
 #
 # ONE JOB PER BLOCK, not per WSI. aggregate_uncertainty.py derives WSI
 # membership from the {NNN}/ component of each npy path — which is what keeps
@@ -33,10 +33,6 @@
 #   task 2  ->  folders 015–021   (uncertainty tasks 40– 59)
 #   task 3  ->  folders 022–028   (uncertainty tasks 60– 79)
 #   task 4  ->  folders 029–035   (uncertainty tasks 80– 99)
-#
-# > RETIRED CHAIN. The UGAC ensemble did not produce usable virtual stain and
-# > nothing downstream consumes the heads; this is kept for provenance beside
-# > the rest of scripts/*_ugac.sh. Do NOT mix its outputs with ensemble_grid/.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/aggregate_uncertainty.sh
@@ -61,7 +57,7 @@ echo "Host: $(hostname)"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
@@ -81,11 +77,11 @@ N_WSIS="${N_WSIS:-20}"
 # -----------------------------
 # Paths — overridable via --export
 # -----------------------------
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 MODEL="${MODEL:-cyclegan}"
 
-ENSEMBLE_ROOT="${UGAC_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
+ENSEMBLE_ROOT="${GRID_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
 UNCERTAINTY_DIR="${ENSEMBLE_ROOT}/uncertainty/${MODEL}/raw_npy"
 OUT_DIR="${ENSEMBLE_ROOT}/uncertainty/${MODEL}/per_wsi_csv"
 

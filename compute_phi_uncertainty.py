@@ -17,8 +17,8 @@ Single ensemble (procedural only — one training set, N seeds):
 Fold x seed grid (procedural AND data-exposure, one --fold per data block):
 
     python compute_phi_uncertainty.py \\
-        --fold /path/ensemble_ugac/cyclegan/data_001_007/model_small/wsi_masks_final \\
-        --fold /path/ensemble_ugac/cyclegan/data_008_014/model_small/wsi_masks_final \\
+        --fold /path/ensemble_grid/cyclegan/data_001_007/model_small/wsi_masks_final \\
+        --fold /path/ensemble_grid/cyclegan/data_008_014/model_small/wsi_masks_final \\
         --fold ... \\
         --tiles_metadata /path/tiles/testA --outdir ./phi_uncertainty/
 

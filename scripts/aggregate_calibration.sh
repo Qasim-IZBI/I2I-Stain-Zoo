@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_aggregate_calib
-#SBATCH --output=logs_ensemble_ugac/aggregate_calib_%j.out
-#SBATCH --error=logs_ensemble_ugac/aggregate_calib_%j.err
+#SBATCH --output=logs_ensemble_grid/aggregate_calib_%j.out
+#SBATCH --error=logs_ensemble_grid/aggregate_calib_%j.err
 
 #SBATCH --time=0:30:00
 #SBATCH --cpus-per-task=4
@@ -14,7 +14,7 @@
 #
 # Consumes what run_calibration_all.sh writes:
 #
-#   {UGAC_ROOT}/{block}/model_small/calibration/cyclegan/wsi{NNN}/per_tile.csv
+#   {GRID_ROOT}/{block}/model_small/calibration/cyclegan/wsi{NNN}/per_tile.csv
 #
 # and writes to OUTDIR: {block}/summary.json, {block}/*.png, all_models.csv,
 # plus the three combined_*.png panels across blocks.
@@ -32,10 +32,6 @@
 # {model}/data_large/{size}/ tree, which this chain does not have. --group names
 # each block's calibration directory explicitly, so the script needs to know no
 # layout at all.
-#
-# > RETIRED CHAIN. The UGAC ensemble did not produce usable virtual stain and
-# > nothing downstream consumes the heads; this is kept for provenance beside
-# > the rest of scripts/*_ugac.sh. Do NOT mix its outputs with ensemble_grid/.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/aggregate_calibration.sh
@@ -61,7 +57,7 @@ echo "Host: $(hostname)"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
@@ -74,14 +70,14 @@ RANGE_ENDS=(  7  14 21 28 35)
 # -----------------------------
 # Paths — overridable via --export
 # -----------------------------
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 MODEL="${MODEL:-cyclegan}"
 N_WSIS="${N_WSIS:-20}"
 N_BINS="${N_BINS:-10}"
-OUTDIR="${OUTDIR:-/work2/bz66izin-VSproject/ensemble_ugac/calibration_combined}"
+OUTDIR="${OUTDIR:-/work2/bz66izin-VSproject/ensemble_grid/calibration_combined}"
 
-echo "UGAC root : ${UGAC_ROOT}"
+echo "Grid root : ${GRID_ROOT}"
 echo "Output    : ${OUTDIR}"
 echo "Expecting : ${N_WSIS} WSIs per block"
 
@@ -93,7 +89,7 @@ INCOMPLETE=()
 MISSING=()
 for i in "${!RANGE_STARTS[@]}"; do
     TAG=$(printf "data_%03d_%03d" "${RANGE_STARTS[$i]}" "${RANGE_ENDS[$i]}")
-    CALIB_DIR="${UGAC_ROOT}/${TAG}/${MODEL_SIZE}/calibration/${MODEL}"
+    CALIB_DIR="${GRID_ROOT}/${TAG}/${MODEL_SIZE}/calibration/${MODEL}"
     N=$(find "${CALIB_DIR}" -mindepth 2 -maxdepth 2 -name per_tile.csv 2>/dev/null | wc -l)
     if [ "${N}" -eq 0 ]; then
         echo "  ${TAG}: [missing] ${CALIB_DIR}"

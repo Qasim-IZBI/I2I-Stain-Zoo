@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_calibration
-#SBATCH --output=logs_ensemble_ugac/calibration_%A_%a.out
-#SBATCH --error=logs_ensemble_ugac/calibration_%A_%a.err
+#SBATCH --output=logs_ensemble_grid/calibration_%A_%a.out
+#SBATCH --error=logs_ensemble_grid/calibration_%A_%a.err
 
 #SBATCH --time=1:00:00
 #SBATCH --cpus-per-task=4
@@ -12,7 +12,7 @@
 
 # Does the ensemble's spread predict its cycle-reconstruction error, per tile?
 #
-# The last step of the UGAC chain, pairing the two quantities the previous two
+# The last step of the grid chain, pairing the two quantities the previous two
 # branches produced:
 #
 #   uncertainty/cyclegan/raw_npy/{NNN}/images/   forward-pass spread   (A->B)
@@ -34,10 +34,6 @@
 #   tasks 40– 59  ->  folders 015–021   WSI 1–20
 #   tasks 60– 79  ->  folders 022–028   WSI 1–20
 #   tasks 80– 99  ->  folders 029–035   WSI 1–20
-#
-# > RETIRED CHAIN. The UGAC ensemble did not produce usable virtual stain and
-# > nothing downstream consumes the heads; this is kept for provenance beside
-# > the rest of scripts/*_ugac.sh. Do NOT mix its outputs with ensemble_grid/.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/run_calibration_all.sh
@@ -62,7 +58,7 @@ echo "Host: $(hostname)"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
@@ -88,14 +84,14 @@ WSI_FOLDER=$(printf "%03d" "${WSI_NUM}")
 # -----------------------------
 # Paths — overridable via --export
 # -----------------------------
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 MODEL="${MODEL:-cyclegan}"
 TEST_A="${TEST_A:-/work2/bz66izin-VSproject/VS_Data/eval_imgs/no_overlap/testA/tiles/testA}"
 MIN_TISSUE_PIXELS="${MIN_TISSUE_PIXELS:-256}"
 N_BINS="${N_BINS:-10}"
 
-ENSEMBLE_ROOT="${UGAC_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
+ENSEMBLE_ROOT="${GRID_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
 
 UNCERTAINTY_DIR="${ENSEMBLE_ROOT}/uncertainty/${MODEL}/raw_npy/${WSI_FOLDER}/images"
 ERROR_DIR="${ENSEMBLE_ROOT}/regen_error/wsi${WSI_FOLDER}/error_npy"

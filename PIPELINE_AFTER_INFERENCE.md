@@ -9,8 +9,8 @@
 > retired as the generator on 2026-08-09 — the GGD-NLL cycle loss did not produce
 > usable virtual stain — and the decomposition identity carries no aleatoric term, so
 > nothing downstream needed the heads. The chain below is **vanilla CycleGAN** on a
-> crossed subset × seed grid (`scripts/*_grid.sh`). The `*_ugac.sh` scripts remain in
-> the repository for provenance; do not mix their outputs with these.
+> crossed subset × seed grid (`scripts/*_grid.sh`). The `*_ugac.sh` scripts were removed
+> on 2026-10-21; do not mix their outputs with these.
 >
 > Also corrected: the kidney cohort is **20 case pairs**, not 40.
 > `kidney_ood_data_plan.md` says 40 and is wrong.

@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_ens_regen_err
-#SBATCH --output=logs_ensemble_ugac/regen_error_%A_%a.out
-#SBATCH --error=logs_ensemble_ugac/regen_error_%A_%a.err
+#SBATCH --output=logs_ensemble_grid/regen_error_%A_%a.out
+#SBATCH --error=logs_ensemble_grid/regen_error_%A_%a.err
 
 #SBATCH --time=4:00:00
 #SBATCH --cpus-per-task=8
@@ -10,16 +10,16 @@
 #SBATCH --ntasks=1
 #SBATCH --array=0-99   # 100 jobs = 5 data blocks x 20 test WSIs
 
-# Cycle-reconstruction error |A - mean(A')| per tile, for the UGAC CycleGAN
+# Cycle-reconstruction error |A - mean(A')| per tile, for the CycleGAN grid
 # ensemble, via evaluation.py's precomputed-A' mode.
 #
 # Consumes what compute_ensemble_regen_stats.sh writes:
 #
-#   {UGAC_ROOT}/{block}/model_small/regen_stats/cyclegan/mean_rgb/{NNN}/images/
+#   {GRID_ROOT}/{block}/model_small/regen_stats/cyclegan/mean_rgb/{NNN}/images/
 #
 # against the real H&E tiles, and writes:
 #
-#   {UGAC_ROOT}/{block}/model_small/regen_error/wsi{NNN}/
+#   {GRID_ROOT}/{block}/model_small/regen_error/wsi{NNN}/
 #       error_npy/   per-tile [H,W] float32 MAE in 0-255  <- the consumable
 #       heatmaps/    per-tile PNGs, qualitative only
 #
@@ -28,7 +28,7 @@
 # against ensemble spread needs no reshuffling:
 #
 #   python compare_uncertainty_sources.py --regen_root \
-#       {UGAC_ROOT}/{block}/model_small/regen_error ...
+#       {GRID_ROOT}/{block}/model_small/regen_error ...
 #
 # Note what a --regen_root means HERE. Each block yields ONE error map set,
 # computed from that block's mean A' — not one per member. So repeating
@@ -43,10 +43,6 @@
 #   tasks 40– 59  ->  folders 015–021   WSI 1–20
 #   tasks 60– 79  ->  folders 022–028   WSI 1–20
 #   tasks 80– 99  ->  folders 029–035   WSI 1–20
-#
-# > RETIRED CHAIN. The UGAC ensemble did not produce usable virtual stain and
-# > nothing downstream consumes the heads; this is kept for provenance beside
-# > the rest of scripts/*_ugac.sh. Do NOT mix its outputs with ensemble_grid/.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/compute_ensemble_regen_error.sh
@@ -71,7 +67,7 @@ echo "Host: $(hostname)"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
@@ -97,7 +93,7 @@ WSI_FOLDER=$(printf "%03d" "${WSI_NUM}")
 # -----------------------------
 # Paths — overridable via --export
 # -----------------------------
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 MODEL="${MODEL:-cyclegan}"
 
@@ -106,7 +102,7 @@ MODEL="${MODEL:-cyclegan}"
 TEST_A="${TEST_A:-/work2/bz66izin-VSproject/VS_Data/eval_imgs/no_overlap/testA/tiles/testA}"
 MIN_TISSUE="${MIN_TISSUE:-0.1}"
 
-ENSEMBLE_ROOT="${UGAC_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
+ENSEMBLE_ROOT="${GRID_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
 
 # Both are LEAF image directories for one WSI. evaluation.py matches by
 # basename, which is safe here for that reason and not because tile ids are
@@ -191,7 +187,7 @@ echo
 echo "Done. ${RANGE_TAG} WSI ${WSI_FOLDER} -> ${OVERLAY_DIR}/error_npy/"
 echo "Once every block is complete, the head-to-head against ensemble spread is:"
 echo "  sbatch --export=ALL,REGEN_ROOTS='$(for i in "${!RANGE_STARTS[@]}"; do \
-    printf "%s/%s/%s/regen_error " "${UGAC_ROOT}" \
+    printf "%s/%s/%s/regen_error " "${GRID_ROOT}" \
     "$(printf 'data_%03d_%03d' "${RANGE_STARTS[$i]}" "${RANGE_ENDS[$i]}")" \
     "${MODEL_SIZE}"; done)' \\"
 echo "      ${PROJECT_ROOT}/scripts/compare_uncertainty_sources.sh"

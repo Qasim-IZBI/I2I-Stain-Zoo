@@ -17,7 +17,7 @@
 # slide-clustered statistics, so only the uncertainty source differs.
 #
 # PREREQUISITE, and it is the expensive one: per-member regen error maps.
-#   sbatch scripts/infer_ensemble_cyclegan_B2A.sh      # B->A per member
+#   python inference.py --direction B2A ...            # B->A per member (no committed script)
 #   evaluation.py --metric regen_error --path_A <testA/NNN/images> \
 #       --path_A_regen <that member's B2A tiles> \
 #       --overlay_dir <REGEN_ROOT>/model_NN/wsi<NNN>/ --save_error_npy

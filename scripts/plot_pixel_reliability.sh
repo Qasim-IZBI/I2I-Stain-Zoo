@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_px_reliability
-#SBATCH --output=logs_ensemble_ugac/px_reliability_%j.out
-#SBATCH --error=logs_ensemble_ugac/px_reliability_%j.err
+#SBATCH --output=logs_ensemble_grid/px_reliability_%j.out
+#SBATCH --error=logs_ensemble_grid/px_reliability_%j.err
 
 #SBATCH --time=2:00:00
 #SBATCH --cpus-per-task=4
@@ -27,8 +27,6 @@
 # The decomposition stays an array because it is memory-bound per WSI (fifty
 # members live at once); the figure is cheap and must see everything.
 #
-# > RETIRED CHAIN. Kept for provenance beside the rest of scripts/*_ugac.sh.
-#
 #   sbatch I2I-Stain-Zoo/scripts/plot_pixel_reliability.sh
 
 # -eo, not -euo: the Anaconda module runs activate.d hooks that read unset
@@ -45,17 +43,17 @@ set -u
 
 echo "Host: $(hostname)"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
 RANGE_STARTS=(1  8  15 22 29)
 RANGE_ENDS=(  7  14 21 28 35)
 
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 TEST_A="${TEST_A:-/work2/bz66izin-VSproject/VS_Data/eval_imgs/no_overlap/testA/tiles/testA}"
-OUTROOT="${OUTROOT:-${UGAC_ROOT}/pixel_components}"
+OUTROOT="${OUTROOT:-${GRID_ROOT}/pixel_components}"
 OUTDIR="${OUTDIR:-${OUTROOT}/reliability}"
 N_WSIS="${N_WSIS:-20}"
 REGEN_BLOCKS="${REGEN_BLOCKS:-}"
@@ -92,7 +90,7 @@ for w in $(seq 1 "${N_WSIS}"); do
     ERRS=""
     SHORT=0
     for B in ${REGEN_BLOCKS}; do
-        E="${UGAC_ROOT}/${B}/${MODEL_SIZE}/regen_error/wsi${WF}/error_npy"
+        E="${GRID_ROOT}/${B}/${MODEL_SIZE}/regen_error/wsi${WF}/error_npy"
         [ -d "${E}" ] || { SHORT=1; break; }
         ERRS="${ERRS}${ERRS:+,}${E}"
     done

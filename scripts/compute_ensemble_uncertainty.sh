@@ -1,7 +1,7 @@
 #!/bin/bash
 #SBATCH --job-name=i2i_ens_uncertainty
-#SBATCH --output=logs_ensemble_ugac/uncertainty_%A_%a.out
-#SBATCH --error=logs_ensemble_ugac/uncertainty_%A_%a.err
+#SBATCH --output=logs_ensemble_grid/uncertainty_%A_%a.out
+#SBATCH --error=logs_ensemble_grid/uncertainty_%A_%a.err
 
 #SBATCH --time=4:00:00
 #SBATCH --cpus-per-task=8
@@ -10,24 +10,20 @@
 #SBATCH --ntasks=1
 #SBATCH --array=0-99   # 100 jobs = 5 data blocks x 20 test WSIs
 
-# Per-pixel EPISTEMIC uncertainty over the UGAC CycleGAN ensemble.
+# Per-pixel EPISTEMIC uncertainty over the CycleGAN grid ensemble.
 #
-# Consumes what infer_ensemble_cyclegan_ugac.sh writes:
+# Consumes what infer_ensemble_cyclegan_grid.sh writes:
 #
-#   {UGAC_ROOT}/cyclegan/{block}/model_small/inference/model_{01..10}/
-#                                                     .../aleatoric_npy/
+#   {GRID_ROOT}/{block}/model_small/inference/model_{01..10}/
 #
 # and reduces the ten members of ONE block to the spread between them:
 #
-#   {UGAC_ROOT}/cyclegan/{block}/model_small/uncertainty/cyclegan/
+#   {GRID_ROOT}/{block}/model_small/uncertainty/cyclegan/
 #       raw_npy/  heatmaps/  mean_rgb/  summary_wsi{NNN}.json
 #
-# Two uncertainties live side by side here and this script produces only one of
-# them. `aleatoric_npy/` is per member and comes from the UGAC heads — the
-# model's own estimate of irreducible noise, written at inference. What
-# uncertainty.py adds is the disagreement BETWEEN members, which the heads
-# cannot see. Both use the same convention (float32 [H,W] standard deviations in
-# 0–255 intensity units), so uncertainty_calibration.py takes either unchanged.
+# Because one block is one training subset, this spread is PROCEDURAL only.
+# decompose_pixel_uncertainty.py (calibrate_pixel_components.sh) reads all five
+# blocks' outputs to add the data-exposure term.
 #
 # Decomposition — one job per (data block, test WSI), so it is the inference
 # array with the member axis collapsed, since every member of a block is read
@@ -41,10 +37,6 @@
 # Per WSI rather than all twenty at once because uncertainty.py holds every
 # member's tile for a filename in memory at once, and because the summary is
 # tagged per WSI so the jobs cannot race each other writing it.
-#
-# > RETIRED CHAIN. The UGAC ensemble did not produce usable virtual stain and
-# > nothing downstream consumes the heads; this is kept for provenance beside
-# > the rest of scripts/*_ugac.sh. Do NOT mix its outputs with ensemble_grid/.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/compute_ensemble_uncertainty.sh
@@ -71,7 +63,7 @@ echo "Host: $(hostname)"
 export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 export MKL_NUM_THREADS=${SLURM_CPUS_PER_TASK}
 
-mkdir -p logs_ensemble_ugac
+mkdir -p logs_ensemble_grid
 
 PROJECT_ROOT=I2I-Stain-Zoo
 
@@ -99,13 +91,13 @@ WSI_FOLDER=$(printf "%03d" "${WSI_NUM}")
 DATA_RANGE="${WSI_NUM},${WSI_NUM}"
 
 # -----------------------------
-# Paths — overridable via --export, defaults match the UGAC inference script
+# Paths — overridable via --export, defaults match infer_ensemble_cyclegan_grid.sh
 # -----------------------------
-UGAC_ROOT="${UGAC_ROOT:-/work2/bz66izin-VSproject/ensemble_ugac/cyclegan}"
+GRID_ROOT="${GRID_ROOT:-/work2/bz66izin-VSproject/ensemble_grid/cyclegan}"
 MODEL_SIZE="${MODEL_SIZE:-model_small}"
 MODEL="${MODEL:-cyclegan}"
 
-ENSEMBLE_ROOT="${UGAC_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
+ENSEMBLE_ROOT="${GRID_ROOT}/${RANGE_TAG}/${MODEL_SIZE}"
 IN_DIR="${ENSEMBLE_ROOT}/inference"
 OUT_DIR="${ENSEMBLE_ROOT}/uncertainty"
 
@@ -123,14 +115,14 @@ echo "Range  : ${DATA_RANGE}"
 # -----------------------------
 if [ ! -d "${IN_DIR}" ]; then
     echo "[ERROR] Inference output missing: ${IN_DIR}"
-    echo "        Run infer_ensemble_cyclegan_ugac.sh --array=$(( RANGE_ID * N_MEMBERS ))-$(( RANGE_ID * N_MEMBERS + N_MEMBERS - 1 )) first."
+    echo "        Run infer_ensemble_cyclegan_grid.sh --array=$(( RANGE_ID * N_MEMBERS ))-$(( RANGE_ID * N_MEMBERS + N_MEMBERS - 1 )) first."
     exit 1
 fi
 
 FOUND=$(ls -d "${IN_DIR}"/model_* 2>/dev/null | wc -l)
 if [ "${FOUND}" -eq 0 ]; then
     echo "[ERROR] No model_* directories under ${IN_DIR}"
-    echo "        Run infer_ensemble_cyclegan_ugac.sh first."
+    echo "        Run infer_ensemble_cyclegan_grid.sh first."
     exit 1
 fi
 
@@ -163,7 +155,7 @@ fi
 if [ ! -d "${IN_DIR}/model_01/${WSI_FOLDER}/images" ]; then
     echo "[ERROR] ${IN_DIR}/model_01/${WSI_FOLDER}/images does not exist."
     echo "        The inference for this block did not cover WSI ${WSI_FOLDER}."
-    echo "        infer_ensemble_cyclegan_ugac.sh pins DATA_RANGE=\"1,5\"; widen it"
+    echo "        infer_ensemble_cyclegan_grid.sh pins DATA_RANGE=\"1,5\"; widen it"
     echo "        to the full test set and re-run that array for this block."
     echo "        Present in model_01:"
     ls -d "${IN_DIR}/model_01"/[0-9][0-9][0-9] 2>/dev/null | sed 's/^/          /' | head
@@ -200,6 +192,4 @@ run_cmd python "${PROJECT_ROOT}/uncertainty.py" \
 
 echo
 echo "Done. Epistemic uncertainty for ${RANGE_TAG} WSI ${WSI_FOLDER} -> ${OUT_DIR}/${MODEL}/"
-echo "raw_npy/ holds per-pixel SDs in 0-255 units, the same convention as each"
-echo "member's inference/model_NN/aleatoric_npy/, so both feed"
-echo "uncertainty_calibration.py unchanged."
+echo "raw_npy/ holds per-pixel SDs in 0-255 units, the input uncertainty_calibration.py expects."

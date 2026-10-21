@@ -6,9 +6,8 @@ Deliberately provenance-agnostic: it consumes any directory laid out as
     <root>/model_02/<wsi>.tif
     ...
 
-which is what `fill_tissue_holes_ensemble.sh` (vanilla) and the UGAC equivalent
-both produce. Whether those masks came from a 10-seed deep ensemble or one fold
-of the 5×10 UGAC grid is not this module's concern — `decompose.py` handles the
+which is what `fill_tissue_holes_grid.sh` produces per training subset. Whether
+those masks came from a flat deep ensemble or one fold of the 5×10 grid is not this module's concern — `decompose.py` handles the
 fold structure a level up.
 
 The ensemble mean here is the mean of the **descriptor vectors**, never of the

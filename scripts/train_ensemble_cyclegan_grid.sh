@@ -26,16 +26,16 @@
 # their spread is procedural. Subset means differ because different slides were
 # seen, so their spread is data exposure. The law of total variance separates
 # the two exactly as they are indexed — but only if both factors vary, which is
-# what train_ensemble_cyclegan.sh (one subset, 10 seeds) cannot do.
+# what a flat ensemble (one subset, 10 seeds) cannot do.
 #
 # The subsets are DISJOINT rather than nested, so a difference between subsets
 # reflects WHICH slides were seen, not how many — the opposite of the nested
 # 25/50/100% fractions in the scaling study.
 #
-# VANILLA, NOT UGAC. This supersedes train_ensemble_cyclegan_ugac.sh, whose
-# GGD-NLL cycle loss did not produce usable virtual stain (2026-08-09). The
-# decomposition identity carries no aleatoric term, so nothing downstream needs
-# the UGAC heads. Those scripts are kept for provenance; do not mix outputs.
+# VANILLA, NOT UGAC. This supersedes the retired UGAC grid, whose GGD-NLL cycle
+# loss did not produce usable virtual stain (2026-08-09). The decomposition
+# identity carries no aleatoric term, so nothing downstream needs the UGAC
+# heads. Do not mix outputs with ensemble_ugac/.
 #
 # Submit from the parent directory of the repository:
 #   sbatch I2I-Stain-Zoo/scripts/train_ensemble_cyclegan_grid.sh
