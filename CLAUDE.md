@@ -152,6 +152,11 @@ sbatch scripts/infer_ensemble_cyclegan_grid.sh       # A→B
 Kept under `ensemble_grid/` rather than `ensemble/` so the crossed grid cannot be
 confused with the flat 10-member runs stored there.
 
+**DCLGAN grid:** `scripts/train_ensemble_dclgan_grid.sh` is the same 5 × 10
+design (same subsets, seeds, 750k steps, small size via `--dclgan_ngf 64
+--dclgan_n_blocks 8`), writing to `ensemble_grid/dclgan/…`. Only training is
+committed; inference and the downstream chain are CycleGAN-only so far.
+
 #### UGAC — aleatoric heads (retired 2026-08-09)
 
 > **Retired as the generator.** The UGAC ensemble did not produce usable virtual
