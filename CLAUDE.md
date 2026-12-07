@@ -157,6 +157,12 @@ design (same subsets, seeds, small size via `--dclgan_ngf 64
 --dclgan_n_blocks 8`) but trained for **500k steps**, not 750k, writing to `ensemble_grid/dclgan/…`. Only training is
 committed; inference and the downstream chain are CycleGAN-only so far.
 
+**CycleDiffusion grid:** `scripts/train_ensemble_cyclediffusion_grid.sh`, same
+5 × 10 design at the small size (`--cd_base_channels 48 --cd_channel_mult 1,2,2,4
+--cd_num_res_blocks 1`), 750k steps by default (`--export=ALL,STEPS=…` overrides),
+checkpointing every 50k so a 48 h timeout can be resubmitted, no `--amp`. Writes to
+`ensemble_grid/cyclediffusion/…`. Training only, like DCLGAN.
+
 #### UGAC — aleatoric heads (retired 2026-08-09)
 
 > **Retired as the generator.** The UGAC ensemble did not produce usable virtual
