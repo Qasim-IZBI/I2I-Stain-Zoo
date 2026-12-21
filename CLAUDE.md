@@ -170,8 +170,13 @@ Size, steps and seeds match each family's grid, so the only difference is
 **pooled vs partitioned** slides. It has a procedural term only and is the
 baseline the grid's data-exposure term has to beat; expect it to be the more
 *accurate* ensemble mean, so the grid's case rests on calibration. Downstream it
-is one more single `--fold`. `scripts/infer_ensemble_cyclegan_full.sh` is its
-A→B inference; keep its `TEST_A`/`DATA_RANGE` in step with the grid's.
+is one more single `--fold`. A→B inference is
+`scripts/infer_ensemble_{cyclegan,dclgan,cyclediffusion}_full.sh`; keep their
+test set in step with the grid's. The CycleDiffusion one runs **one task per
+member × WSI** (`--array=0-49` for 5 WSIs; `N_WSIS=20` with `--array=0-199` for
+the held-out cohorts), because 200 DDIM steps each way do not fit one member per
+job. It skips a WSI only when every input tile has an output, and resumes a
+partial one.
 
 #### UGAC — aleatoric heads (retired 2026-08-09)
 
