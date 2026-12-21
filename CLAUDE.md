@@ -1760,6 +1760,47 @@ first `_`-delimited token before stem matching, e.g. `SR_slide.tif` ↔ `HE_slid
 Unpaired distributional metrics (Wasserstein, KS, std ratio) were removed — the
 paper reports paired CPA MAE.
 
+### Tile-streamed CPA — no reconstruction on disk
+
+`cpa_tiles.py` (ported from `topo_i2i/tools/cpa_eval.py`) gives the CPA of the
+stitched chain — reconstruct → `Dataset314_SR_light` → `apply_he_mask` →
+`fill_tissue_holes` → count — straight from the A→B tiles, writing a few MB per
+member instead of a reconstructed slide and three full-size masks per slide.
+nnU-Net's sliding window (crop box, step 0.5, Gaussian, mirroring, whole-slide
+z-score) is walked over the slide one band of tile rows at a time; holes that
+span tiles are found with a union-find over tile edges. `tests/test_cpa_tiles.py`
+checks the counts equal a stitched computation exactly, with a stand-in network.
+
+It produces **CPA only** — counts and a 1/16 thumbnail, no full-resolution mask,
+so it cannot feed anything that needs `wsi_masks_final/`.
+
+```bash
+sbatch scripts/cpa_tiles_grid.sh                     # 0-49, one member per task
+sbatch --export=ALL,FAMILY=dclgan scripts/cpa_tiles_grid.sh
+sbatch scripts/cpa_ensemble_grid.sh                  # one CPU job over all 50
+
+# gate: a member's tile CPA against its stitched wsi_masks_final/, where both exist
+sbatch --array=0 --export=ALL,MODE=check scripts/cpa_tiles_grid.sh
+```
+
+`--he_masks` takes the same whole-slide `HE_tissue` masks `apply_he_mask.py`
+does, resized the same way; without it the per-tile `<case>/masks/` are used,
+which is a different footprint if `HE_tissue` was not stitched from those tiles.
+Members that ran with different mask sources or mirroring are refused at
+aggregation.
+
+`cpa_ensemble.py` writes per slide `mean_cpa` (over all members), `var_members`
+(plain, ddof=1), `var_procedural` / `var_data` / `var_total_anova`
+(`uncertainty_phi.decompose` with CPA as the one descriptor), `foldN_mean/_sd`,
+and against real SR `real_cpa` and `error = mean_cpa − real_cpa`;
+`summary.json` carries the MAE of the ensemble-mean CPA, its bias, Pearson and
+Spearman. Slides are matched by source name (`--strip_prefix` for SR_/HE_), not
+by `NNN`. A member missing a slide is an error, not a smaller ensemble.
+
+The real side is `--real_masks` (finished whole-slide masks, default
+`psr_masks/real/psr_masks_wsi_final`) or `--real_tiles` (a `cpa_tiles.py` run
+over real SR tiles on the H&E grid).
+
 ### Combined Metric Figures
 
 ```bash
