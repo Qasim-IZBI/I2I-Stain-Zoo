@@ -163,6 +163,16 @@ committed; inference and the downstream chain are CycleGAN-only so far.
 checkpointing every 50k so a 48 h timeout can be resubmitted, no `--amp`. Writes to
 `ensemble_grid/cyclediffusion/…`. Training only, like DCLGAN.
 
+**Full-data baseline:** `scripts/train_ensemble_{cyclegan,dclgan,cyclediffusion}_full.sh`
+(`--array=0-9`) train a conventional deep ensemble of 10 seeds per family, every
+member on **all of 001–035**, writing to `ensemble_grid/<family>/data_001_035/…`.
+Size, steps and seeds match each family's grid, so the only difference is
+**pooled vs partitioned** slides. It has a procedural term only and is the
+baseline the grid's data-exposure term has to beat; expect it to be the more
+*accurate* ensemble mean, so the grid's case rests on calibration. Downstream it
+is one more single `--fold`. `scripts/infer_ensemble_cyclegan_full.sh` is its
+A→B inference; keep its `TEST_A`/`DATA_RANGE` in step with the grid's.
+
 #### UGAC — aleatoric heads (retired 2026-08-09)
 
 > **Retired as the generator.** The UGAC ensemble did not produce usable virtual
